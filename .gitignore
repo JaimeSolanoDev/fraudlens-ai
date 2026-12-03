@@ -1,0 +1,51 @@
+
+# Entorno virtual
+.venv/
+venv/
+
+# Archivos temporales
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Datos y archivos privados
+data/
+notebooks/
+models/
+reports/
+
+# Credenciales
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Configuracion local
+.vscode/
+
+# Agregar estas reglas al .gitignore existente antes de hacer git add.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.agents/
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+*.pfx
+*.p12
+*.joblib
+*.pkl
+*.pickle
+/data/
+/models/
+/reports/
+/notebooks/
+/assets/
+*.xlsx
+*.csv
+*.log
