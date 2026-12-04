@@ -802,6 +802,108 @@ const FL_TRANSLATIONS = {
     "es": "Los informes y archivos exportados conservan el español y los nombres originales de los campos."
   }
 };
+Object.assign(FL_TRANSLATIONS, {
+  "VERIFICANDO MODO": {
+    "en": "CHECKING MODE",
+    "es": "VERIFICANDO MODO"
+  },
+  "DEMO PÚBLICA": {
+    "en": "PUBLIC DEMO",
+    "es": "DEMO PÚBLICA"
+  },
+  "Verificando el modo de la plataforma…": {
+    "en": "Checking the platform mode…",
+    "es": "Verificando el modo de la plataforma…"
+  },
+  "Reintentar conexión": {
+    "en": "Retry connection",
+    "es": "Reintentar conexión"
+  },
+  "Prueba el motor de riesgo.": {
+    "en": "Try the risk engine.",
+    "es": "Prueba el motor de riesgo."
+  },
+  "Usa exclusivamente el CSV autorizado. No necesitas cargar archivos personales.": {
+    "en": "Use only the approved CSV. No personal files are needed.",
+    "es": "Usa exclusivamente el CSV autorizado. No necesitas cargar archivos personales."
+  },
+  "Probar demostración ↗": {
+    "en": "Try demo ↗",
+    "es": "Probar demostración ↗"
+  },
+  "Descargar CSV de ejemplo ↓": {
+    "en": "Download sample CSV ↓",
+    "es": "Descargar CSV de ejemplo ↓"
+  },
+  "Hasta 500 transacciones / 512 KiB. Límites de uso compartidos. No envíes datos privados.": {
+    "en": "Up to 500 transactions / 512 KiB. Shared usage limits. Do not send private data.",
+    "es": "Hasta 500 transacciones / 512 KiB. Límites de uso compartidos. No envíes datos privados."
+  },
+  "Experimenta con el archivo autorizado y explora las señales del modelo.": {
+    "en": "Experiment with the approved file and explore model signals.",
+    "es": "Experimenta con el archivo autorizado y explora las señales del modelo."
+  },
+  "Puntuaciones no calibradas. Las alertas requieren revisión humana. Esta es una demostración experimental, no un servicio bancario.": {
+    "en": "Uncalibrated scores. Alerts require human review. This is an experimental demo, not a banking service.",
+    "es": "Puntuaciones no calibradas. Las alertas requieren revisión humana. Esta es una demostración experimental, no un servicio bancario."
+  },
+  "Puntuaciones no calibradas. Las alertas requieren revisión humana. No uses datos privados.": {
+    "en": "Uncalibrated scores. Alerts require human review. Do not use private data.",
+    "es": "Puntuaciones no calibradas. Las alertas requieren revisión humana. No uses datos privados."
+  },
+  "Modo de plataforma desconocido.": {
+    "en": "Unknown platform mode.",
+    "es": "Modo de plataforma desconocido."
+  },
+  "No se pudo verificar el modo. El escáner permanece deshabilitado.": {
+    "en": "Could not verify mode. The scanner remains disabled.",
+    "es": "No se pudo verificar el modo. El escáner permanece deshabilitado."
+  },
+  "Cargando CSV autorizado…": {
+    "en": "Loading approved CSV…",
+    "es": "Cargando CSV autorizado…"
+  },
+  "Usa el CSV autorizado de demostración.": {
+    "en": "Use the approved demo CSV.",
+    "es": "Usa el CSV autorizado de demostración."
+  },
+  "Archivo de demostración no disponible.": {
+    "en": "Demo file unavailable.",
+    "es": "Archivo de demostración no disponible."
+  },
+  "Archivo de demostración inválido.": {
+    "en": "Invalid demo file.",
+    "es": "Archivo de demostración inválido."
+  },
+  "Procesando transacciones con el modelo…": {
+    "en": "Processing transactions with the model…",
+    "es": "Procesando transacciones con el modelo…"
+  },
+  "Calculando sensibilidad con el modelo…": {
+    "en": "Computing model sensitivity…",
+    "es": "Calculando sensibilidad con el modelo…"
+  },
+  "Esperando respuesta del modelo.": {
+    "en": "Waiting for the model response.",
+    "es": "Esperando respuesta del modelo."
+  },
+  "Modo público: hasta 500 filas por informe; PDF muestra hasta 200 filas de detalle. Para grandes conjuntos históricos, selecciona Página actual.": {
+    "en": "Public mode: up to 500 rows per report; PDF shows up to 200 detailed rows. For large historical sets, select Current page.",
+    "es": "Modo público: hasta 500 filas por informe; PDF muestra hasta 200 filas de detalle. Para grandes conjuntos históricos, selecciona Página actual."
+  },
+  "Solo se admite el CSV oficial de demostración. No subas datos privados.": {
+    "en": "Only the official demo CSV is accepted. Do not upload private data.",
+    "es": "Solo se admite el CSV oficial de demostración. No subas datos privados."
+  },
+  "La demostración permite exportar hasta 500 filas. Selecciona Página actual.": {
+    "en": "The demo allows up to 500 rows per export. Select Current page.",
+    "es": "La demostración permite exportar hasta 500 filas. Selecciona Página actual."
+  },
+  "La demostración requiere HTTPS.": {
+    "en": "The demo requires HTTPS.",
+    "es": "La demostración requiere HTTPS."
+  }
+});
 // Keep source strings separately so language changes preserve live UI state.
 (() => {
   let language = 'es';
