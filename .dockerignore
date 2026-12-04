@@ -1,0 +1,30 @@
+# Excluir todo por defecto
+**
+
+# Archivos necesarios
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!requirements-web.txt
+!backend/
+!backend/**
+!frontend/
+!frontend/**
+!src/
+!src/**
+
+# Excluir archivos sensibles y temporales
+**/__pycache__/
+**/*.pyc
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/*.joblib
+**/*.pkl
+**/*.pickle
+**/*.csv
+**/*.xlsx
+**/*.log
