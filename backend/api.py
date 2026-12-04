@@ -1,4 +1,4 @@
-"""FraudLens AI | API local para el prototipo de portafolio."""
+"""FraudLens AI | API local y demostración pública para el prototipo de portafolio."""
 from pathlib import Path
 from functools import lru_cache
 from io import BytesIO
@@ -13,17 +13,24 @@ from fastapi import FastAPI, File, UploadFile, HTTPException, Query, Form
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from backend.seguridad import LocalSecurityMiddleware
+from backend.seguridad import (
+    LocalSecurityMiddleware, PUBLIC, ALLOWED_HOSTS,
+    PUBLIC_CSV_BYTES, PUBLIC_MAX_ROWS, PUBLIC_EXPORT_ROWS,
+)
 
 BASE = Path(__file__).resolve().parent.parent
 MODELS = BASE / 'models'
 REPORTS = BASE / 'reports'
 FRONTEND = BASE / 'frontend'
 VARIABLES = [f'V{i}' for i in range(1, 29)] + ['Amount']
-MAX_ROWS = 50000
-MAX_BYTES = 24 * 1024 * 1024
-app = FastAPI(title='FraudLens AI', version='3.5')
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost'])
+MAX_ROWS = PUBLIC_MAX_ROWS if PUBLIC else 50000
+MAX_BYTES = PUBLIC_CSV_BYTES if PUBLIC else 24 * 1024 * 1024
+DEMO_FILE = BASE / 'demo' / 'transacciones_demo.csv'
+app = FastAPI(title='FraudLens AI', version='3.5',
+              docs_url=None if PUBLIC else '/docs',
+              redoc_url=None if PUBLIC else '/redoc',
+              openapi_url=None if PUBLIC else '/openapi.json')
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS, www_redirect=False)
 app.add_middleware(LocalSecurityMiddleware)
 app.mount('/static', StaticFiles(directory=FRONTEND), name='static')
 
@@ -76,7 +83,27 @@ def favicon():
 
 @app.get('/api/health')
 def health():
-    return {'status': 'ok', 'version': '3.5', 'mode': 'local-demo'}
+    return {'status': 'ok', 'version': '3.5', 'mode': 'public-demo' if PUBLIC else 'local-demo'}
+
+
+def approved_demo_bytes():
+    # Único archivo permitido en la demostración; no se toma de una ruta del visitante.
+    try:
+        with DEMO_FILE.open('rb') as f:
+            raw = f.read(PUBLIC_CSV_BYTES + 1)
+    except OSError as exc:
+        raise HTTPException(503, 'Archivo de demostración no disponible.') from exc
+    if not raw or len(raw) > PUBLIC_CSV_BYTES:
+        raise HTTPException(503, 'Archivo de demostración inválido.')
+    return raw
+
+
+@app.get('/api/demo-file')
+def demo_file():
+    if not PUBLIC:
+        raise HTTPException(404, 'Disponible únicamente en modo público.')
+    return Response(approved_demo_bytes(), media_type='text/csv',
+                    headers={'Content-Disposition': 'attachment; filename="transacciones_demo.csv"'})
 
 
 @app.get('/api/overview')
@@ -101,6 +128,8 @@ def filtered_alerts(status):
         df = df[df['Prediction'] == 1]
     elif status != 'todas':
         df = df[df['Resultado'] == status]
+    if PUBLIC:
+        df = df[['Transaccion', 'Amount', 'Risk_Score', 'Prediction', 'Resultado']]
     return df.sort_values('Risk_Score', ascending=False, kind='stable')
 
 
@@ -125,7 +154,9 @@ def read_input(file):
     finally:
         file.file.close()
     if len(raw) > MAX_BYTES:
-        raise HTTPException(413, 'El archivo supera 24 MB.')
+        raise HTTPException(413, 'El archivo supera el límite permitido.')
+    if PUBLIC and raw != approved_demo_bytes():
+        raise HTTPException(403, 'Solo se admite el CSV oficial de demostración. No subas datos privados.')
     try:
         from io import TextIOWrapper
         with TextIOWrapper(BytesIO(raw), encoding='utf-8-sig', newline='') as text:
@@ -136,14 +167,14 @@ def read_input(file):
             # Rechazar filas con campos de más o de menos (no inferir un índice).
             for number, row in enumerate(reader, 1):
                 if number > MAX_ROWS:
-                    raise HTTPException(400, 'El archivo debe contener entre 1 y 50.000 transacciones.')
+                    raise HTTPException(400, f'El archivo debe contener entre 1 y {MAX_ROWS:,} transacciones.')
                 if len(row) != len(header):
                     raise HTTPException(400, 'El CSV contiene filas con un número incorrecto de columnas.')
         df = pd.read_csv(BytesIO(raw), nrows=MAX_ROWS + 1, encoding='utf-8-sig')
     except (ValueError, UnicodeError, pd.errors.ParserError, csv.Error) as exc:
         raise HTTPException(400, 'No se pudo leer el CSV. Usa UTF-8 y separador coma.') from exc
     if df.empty or len(df) > MAX_ROWS:
-        raise HTTPException(400, 'El archivo debe contener entre 1 y 50.000 transacciones.')
+        raise HTTPException(400, f'El archivo debe contener entre 1 y {MAX_ROWS:,} transacciones.')
     missing = [column for column in VARIABLES if column not in df.columns]
     if missing:
         raise HTTPException(400, 'Faltan columnas: ' + ', '.join(missing))
@@ -185,6 +216,9 @@ def explain(file: UploadFile = File(...), transaction: int = Form(..., ge=1, le=
 @app.post('/api/export')
 def export_report(source: str = Form(...), format: str = Form(...), scope: str = Form('filtered'), status: str = Form('all'), offset: int = Form(0, ge=0), loss: float = Form(250000, ge=0, le=1e11), review: float = Form(10000, ge=0, le=1e11), implementation: float = Form(0, ge=0, le=1e11), effectiveness: float = Form(80, ge=0, le=100), file: UploadFile | None = File(None)):
     from backend.exportaciones import csv_bytes, excel_bytes, pdf_bytes
+    if PUBLIC and source != 'scanner' and file is not None:
+        file.file.close()
+        raise HTTPException(400, 'No se admite un archivo en este tipo de informe.')
     if format not in {'pdf', 'xlsx', 'csv'} or scope not in {'page', 'filtered', 'all'}:
         raise HTTPException(400, 'Formato o alcance desconocido.')
     headers = ['Transacción', 'Monto original', 'Puntuación', 'Estado']
@@ -239,6 +273,8 @@ def export_report(source: str = Form(...), format: str = Form(...), scope: str =
             summary += [(label,int((frame.Resultado==label).sum())) for label in ('Fraude detectado','Falsa alerta','Fraude no detectado')]
         rows=[('TRX-'+str(int(i)).zfill(5),float(a),float(r),str(t)) for i,a,r,t in frame[['Transaccion','Amount','Risk_Score',state]].itertuples(index=False,name=None)]
         chart=[('Sin alerta',len(frame)-alerts_count),('Alertas',alerts_count)]
+    if PUBLIC and len(rows) > PUBLIC_EXPORT_ROWS:
+        raise HTTPException(413, 'La demostración permite exportar hasta 500 filas. Selecciona Página actual.')
     if format == 'pdf':
         payload=pdf_bytes(title,scope_text,model,notes,summary,headers,rows,chart)
         media='application/pdf'
