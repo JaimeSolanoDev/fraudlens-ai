@@ -4,7 +4,7 @@
 <h1 align="center">FraudLens AI</h1>
 <p align="center"><em>Precision is our advantage.</em></p>
 <p align="center">Financial Risk Intelligence · Graphite Gold Edition</p>
-<p align="center"><strong>v3.5</strong> · Python · FastAPI · Machine Learning · 32 automated tests passed</p>
+<p align="center"><strong>v3.5.1 — Portfolio Edition</strong> · Python · FastAPI · Machine Learning · Docker · 45 automated tests passed locally</p>
 
 ![FraudLens AI landing page — Graphite Gold](docs/images/graphite-gold.png)
 
@@ -14,7 +14,7 @@ FraudLens AI is a full-stack portfolio prototype for exploring credit-card fraud
 
 I built this project to connect data science with business decisions: not only training a classifier, but also evaluating its limitations, exposing inference through an API and creating an interface that analysts can use to investigate alerts.
 
-**Status:** local research and portfolio prototype. No live bank integration, production deployment or verified commercial savings. Alerts require human review.
+**Status:** completed portfolio edition, designed for local execution. The public-demo mode was tested locally over HTTPS in Docker. An AWS EC2 instance was provisioned, accessed through SSH and prepared with Docker as an infrastructure exercise; no live cloud application is maintained. No live bank integration, production deployment or verified commercial savings. Alerts require human review.
 
 ## Key capabilities
 
@@ -63,7 +63,7 @@ For each of the 29 features, the system substitutes its training median while ho
 
 ![Risk Inspector showing the sensitivity of one demonstration transaction](docs/images/risk-inspector.png)
 
-The screenshots show the locally running interface from earlier iterations of the Graphite Gold edition, using the public benchmark demonstration data. They do not represent live monitoring.
+The screenshots show the locally running interface from earlier iterations of the Graphite Gold edition, using benchmark-derived demonstration data. They do not represent live monitoring.
 
 ## Architecture
 
@@ -71,7 +71,7 @@ The screenshots show the locally running interface from earlier iterations of th
 flowchart TD
     U[Analyst / browser] --> F[HTML · CSS · JavaScript]
     F --> A[FastAPI REST API]
-    A --> V[Local security and CSV validation]
+    A --> V[Local / demo security and CSV validation]
     V --> M[Scikit-learn pipeline and fixed threshold]
     M --> X[Local sensitivity analysis]
     A --> R[Historical evaluation reports]
@@ -80,7 +80,7 @@ flowchart TD
     A --> F
 ```
 
-**Stack:** Python, pandas, NumPy, scikit-learn, joblib, FastAPI, Uvicorn, HTML, CSS, JavaScript, GSAP, ScrollTrigger, Lenis, ReportLab, openpyxl, Matplotlib, Seaborn, Plotly, Streamlit (earlier prototype), Pytest and HTTPX.
+**Stack:** Python, pandas, NumPy, scikit-learn, joblib, FastAPI, Uvicorn, HTML, CSS, JavaScript, GSAP, ScrollTrigger, Lenis, ReportLab, openpyxl, Matplotlib, Seaborn, Plotly, Streamlit (earlier prototype), Pytest, HTTPX, Docker, GitHub Actions and AWS EC2 (infrastructure exercise).
 
 ## Repository structure
 
@@ -94,10 +94,14 @@ FraudLens-AI/
 ├── app.py           # Original Streamlit prototype
 ├── requirements.txt
 ├── requirements-dev.txt
+├── requirements-web.txt # Minimal web runtime dependencies
+├── Dockerfile
+├── .dockerignore
+├── .github/workflows/ci.yml
 └── README.md
 ```
 
-The local `data/`, `models/`, `reports/`, virtual environment and credentials are intentionally excluded from version control. This repository is not a ready-to-run release with pretrained weights or datasets bundled.
+The local `data/`, `models/`, `reports/`, demo CSV, virtual environment and credentials are intentionally excluded from version control. This repository is not a ready-to-run release with pretrained weights or datasets bundled.
 
 ## Local setup
 
@@ -119,11 +123,23 @@ python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
 
 Open `http://127.0.0.1:8000` in your browser. The interactive API documentation is available at `/docs` on that local server. External animation libraries are loaded from a CDN and may require internet access.
 
+## Docker (local execution)
+
+With Docker running and the required local model and report artifacts prepared, execute from the repository root in PowerShell:
+
+```powershell
+docker build -t fraudlens-ai:3.5.1 .
+docker run --rm --name fraudlens-ai -p 127.0.0.1:8000:8000 --mount "type=bind,source=$($PWD.Path)\models,target=/app/models,readonly" --mount "type=bind,source=$($PWD.Path)\reports,target=/app/reports,readonly" fraudlens-ai:3.5.1
+```
+
+Open `http://127.0.0.1:8000/`. Stop with Ctrl+C. The image does not bundle model binaries, datasets or historical reports. The optimized runtime image reduced the measured local Docker disk footprint from 1.32 GB to 744 MB (approximately 43.6%) in the development comparison; actual size may vary by platform and build.
+
 ## API
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | `/api/health` | Local API status |
+| GET | `/api/health` | API status and runtime mode |
+| GET | `/api/demo-file` | Authorized demonstration CSV (public-demo mode only) |
 | GET | `/api/overview` | Historical metrics and model comparison |
 | GET | `/api/alerts` | Filtered, paginated historical outcomes |
 | GET | `/api/evaluation-image` | Saved evaluation chart |
@@ -133,9 +149,19 @@ Open `http://127.0.0.1:8000` in your browser. The interactive API documentation 
 
 ## Engineering and quality
 
-32 automated API tests passed in the Windows development environment (December 3, 2026; 3.99 seconds; one Starlette/HTTPX deprecation warning). Tests cover prediction, invalid input, explanations, report export and local security restrictions with synthetic data. These are not a security audit or a measure of model accuracy.
+45 automated tests passed in the Windows development environment: 32 original API tests and 13 public-demo security tests. Fixtures are synthetic; these tests do not measure model accuracy or constitute a security audit. GitHub Actions is configured to run both suites on Linux.
 
-Local safeguards include trusted hosts, cross-origin request checks, request and file size limits (25 MiB and 24 MiB respectively), a maximum of 50,000 CSV rows, schema and numeric validation, and no-store API response headers. The current release must not be exposed publicly as-is: it lacks authentication, TLS and complete production security controls.
+```powershell
+python -m pytest -q tests/test_api.py
+$env:FRAUDLENS_MODE = "public-demo"
+$env:FRAUDLENS_PUBLIC_ORIGIN = "https://demo.example.com"
+python -m pytest -q tests/test_public_security.py
+Remove-Item Env:FRAUDLENS_MODE, Env:FRAUDLENS_PUBLIC_ORIGIN
+```
+
+Local safeguards include trusted hosts, cross-origin checks, request and file size limits, schema and numeric validation, and no-store API response headers. The optional public-demo mode requires a specific HTTPS origin, accepts only the configured demonstration CSV, limits inputs to 500 rows / 512 KiB, restricts exports, disables interactive API documentation and applies in-memory rate and concurrency limits. Its inference path was tested in Docker with 100 sample transactions and two alerts. These alerts are not confirmed fraud.
+
+The application is not a production-grade security solution. Public hosting would require additional network and proxy controls, resource limits, a dependency review, appropriate data permissions and independent security validation. No active public deployment is offered.
 
 ## Development journey
 
@@ -144,7 +170,9 @@ Local safeguards include trusted hosts, cross-origin request checks, request and
 3. Compared classifiers and optimized a decision threshold on validation data, keeping a final test set reserved.
 4. Built a Streamlit prototype, then separated the frontend and inference API for a more flexible product architecture.
 5. Added Graphite Gold branding, batch prediction, reporting, local explainability and bilingual navigation.
-6. Added input safeguards and automated testing, and prepared the repository for portfolio publication.
+6. Added input safeguards, automated tests and continuous integration.
+7. Containerized and optimized the web runtime, added the restricted demonstration mode and tested local HTTPS.
+8. Practiced AWS EC2 provisioning, SSH and Docker installation; selected a local-only portfolio distribution rather than maintaining a paid server.
 
 ## Limitations and next steps
 
@@ -152,7 +180,7 @@ Local safeguards include trusted hosts, cross-origin request checks, request and
 - Model scores are not calibrated probabilities. Local sensitivity is reference-dependent and does not establish causality.
 - PDF reports summarize the selected scope and display up to 200 detail records; Excel and CSV preserve the selected records. Exported reports remain in Spanish.
 - The economic simulator uses hypothetical prevention rates and costs; it does not measure actual savings.
-- Planned: independent validation, a reproducible clean-clone run, dependency/security review, safe cloud demo, and customer discovery. Commercial readiness and originality have not been established.
+- Future work: independent validation, a verified clean-clone reproduction, dependency/security review and customer discovery. Commercial readiness has not been established.
 
 ## Dataset and attribution
 
